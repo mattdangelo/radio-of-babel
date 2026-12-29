@@ -100,8 +100,15 @@ export function drawDial(canvas: HTMLCanvasElement, radio: Radio, station: Stati
   // Scale along the bottom: the zoom as a power of two.
   g.fillStyle = "#6b5a46";
   g.textAlign = "left";
-  g.font = "11px ui-monospace, 'Cascadia Mono', Consolas, monospace";
-  g.fillText(`window: 2^-${Math.round(view.zoom)} of the dial`, 8, H - 10);
+  // "window: 2⁻ⁿ of the dial", with the exponent raised and smaller.
+  const mono = "ui-monospace, 'Cascadia Mono', Consolas, monospace";
+  const exp = `−${Math.round(view.zoom)}`;
+  let tx = 8;
+  for (const [text, size, dy] of [["window: 2", 11, 0], [exp, 8, -4], [" of the dial", 11, 0]] as const) {
+    g.font = `${size}px ${mono}`;
+    g.fillText(text, tx, H - 10 + dy);
+    tx += g.measureText(text).width;
+  }
 
   // The needle.
   g.strokeStyle = "rgba(196, 40, 24, 0.25)";

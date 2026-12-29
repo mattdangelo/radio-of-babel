@@ -343,3 +343,9 @@ body.sweeping .dial {
     animation: none;
   }
 }
+
+sup {
+  font-size: 0.68em;
+  line-height: 0;
+  vertical-align: 0.55em;
+}
