@@ -5,6 +5,7 @@
   "type": "module",
   "description": "A radio dial that tunes across every possible tune",
   "license": "GPL-3.0-or-later",
+  "author": "Matt D'Angelo (https://mattdangelo.co)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

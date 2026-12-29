@@ -369,3 +369,18 @@ select {
   background-position: right 12px center;
   background-size: 11px 8px;
 }
+
+.credit {
+  margin-top: 48px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.credit a {
+  color: var(--muted);
+  text-underline-offset: 2px;
+}
+
+.credit a:hover {
+  color: var(--brass-2);
+}

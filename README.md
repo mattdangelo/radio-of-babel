@@ -1,6 +1,6 @@
 # Radio of Babel
 
-A radio dial that tunes across every possible tune.
+A radio dial that tunes across every possible tune. By [Matt D'Angelo](https://mattdangelo.co).
 
 [The Library of Babel](https://libraryofbabel.info/) holds every possible page of text, and [The Canvas of Babel](https://www.canvasofbabel.com/) every possible image. Sound versions exist too. They share one problem: open any page at random and you get noise.
 
