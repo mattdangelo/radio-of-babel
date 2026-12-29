@@ -1,21 +1,22 @@
 {
-  "name": "server",
-  "private": true,
-  "dependencies": {
-    "@rails/actioncable": "^6.0.0",
-    "@rails/activestorage": "^6.0.0",
-    "@rails/ujs": "^6.0.0",
-    "@rails/webpacker": "5.4.3",
-    "bootstrap": "^5.1.3",
-    "jquery": "^3.6.0",
-    "popper.js": "^1.16.1",
-    "react-router-dom": "^6.2.1",
-    "turbolinks": "^5.2.0",
-    "webpack": "4.46.0",
-    "webpack-cli": "3.3.12"
-  },
+  "name": "radio-of-babel",
   "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A radio dial that tunes across every possible tune",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "fetch-data": "node scripts/fetch-data.ts",
+    "train": "node scripts/train.ts"
+  },
   "devDependencies": {
-    "webpack-dev-server": "3"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
