@@ -72,6 +72,19 @@ describe("the dial", () => {
     expect(song.bars[BARS - 1]).toEqual(song.bars[tune.bars.length - 1]);
   });
 
+  it("knows when an address is complete", () => {
+    const full = "R7TDEWMYN1W3W8XBKNMSZMPH8Z3MVTEG0DNMTZK2G";
+    expect(radio.isComplete(full, 2)).toBe(true);
+    for (const more of ["0", "F", "Z", "ZZZZ"]) {
+      expect(radio.tuneAtAddress(full + more, 2).address).toBe(full);
+    }
+    // Later letters still matter here, even though adding a 0 alone changes nothing.
+    expect(radio.isComplete("5A", 2)).toBe(false);
+    expect(radio.isComplete("", 2)).toBe(false);
+    // The same address read at another fidelity can have room left.
+    expect(radio.isComplete(full, 0)).toBe(false);
+  });
+
   it("round-trips address text", () => {
     const x = shortest({ low: 12345n, width: 7n, scale: 20 });
     expect(parseAddress(formatAddress(x)).value >> BigInt(5 * formatAddress(x).length - x.bits)).toBe(x.value);

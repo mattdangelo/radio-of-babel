@@ -89,6 +89,10 @@ h2 {
 
 .address {
   display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
   font-family: var(--mono);
   font-size: 1.05rem;
   color: #ffcf73;
@@ -99,6 +103,24 @@ h2 {
   text-overflow: ellipsis;
   height: 1.7rem;
   line-height: 1.7rem;
+}
+
+.address:hover {
+  box-shadow: inset 0 -1px #54432f;
+}
+
+.address:focus {
+  outline: none;
+  box-shadow: inset 0 -1px var(--brass);
+}
+
+.address[aria-invalid="true"] {
+  box-shadow: inset 0 -1px #ff9a85;
+}
+
+.address[aria-invalid="true"],
+.bits.error {
+  color: #ff9a85;
 }
 
 .readout-side {
@@ -257,6 +279,11 @@ button.ghost {
   margin-top: 36px;
 }
 
+/* Less than .find, as the empty result line above already adds space. */
+.about {
+  margin-top: 20px;
+}
+
 .find h2,
 .about h2 {
   color: var(--brass);
@@ -286,8 +313,10 @@ textarea {
   resize: vertical;
 }
 
+/* Always holds one line of space, so a message appearing doesn't push the page down. */
 .find-result {
-  min-height: 1.5em;
+  min-height: 1.55em;
+  margin: 8px 0 0;
   font-size: 0.95rem;
 }
 
@@ -327,7 +356,7 @@ body.sweeping .card {
   opacity: 0.4;
 }
 
-body.sweeping .address {
+body.sweeping .address:not(.held) {
   animation: scan 0.18s steps(2) infinite;
 }
 
@@ -342,7 +371,7 @@ body.sweeping .dial {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.sweeping .address {
+  body.sweeping .address:not(.held) {
     animation: none;
   }
 }
@@ -384,10 +413,4 @@ select {
 
 .credit a:hover {
   color: var(--brass-2);
-}
-
-/* No reserved space for the result line until there is a result. */
-.find-result:empty {
-  min-height: 0;
-  margin: 0;
 }

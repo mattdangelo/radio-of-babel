@@ -19,11 +19,11 @@
       <section class="set" aria-label="Radio">
         <div class="readout">
           <div class="readout-main">
-            <span class="label">Station</span>
-            <output id="address" class="address" aria-live="polite"></output>
+            <label class="label" for="address">Station</label>
+            <input id="address" class="address" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="bits" />
           </div>
           <div class="readout-side">
-            <span id="bits" class="bits"></span>
+            <span id="bits" class="bits" aria-live="polite"></span>
             <button id="copy" class="ghost" type="button" title="Copy a link to this station">Copy link</button>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import data from "./engine/model.json";
-import { AbcError, Radio, parseAddress, type Position, type Station } from "./engine/index.ts";
+import { AbcError, Radio, formatAddress, parseAddress, type Position, type Station } from "./engine/index.ts";
 import { keyName, stationSound } from "./engine/describe.ts";
 import { METERS } from "./engine/vocab.ts";
 import { playedPitch } from "./engine/song.ts";
@@ -13,6 +13,7 @@ const radio = new Radio(data);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const dial = $<HTMLCanvasElement>("dial");
 const roll = $<HTMLCanvasElement>("roll");
+const addressInput = $<HTMLInputElement>("address");
 const playButton = $<HTMLButtonElement>("play");
 const fidelityInput = $<HTMLInputElement>("fidelity");
 const volumeInput = $<HTMLInputElement>("volume");
@@ -60,7 +61,7 @@ function writeHash(): void {
 // ---- Rendering ----
 
 function groupAddress(a: string): string {
-  return a ? a.match(/.{1,4}/g)!.join(" ") : "0 (the very start of the dial)";
+  return a ? a.match(/.{1,4}/g)!.join(" ") : "0";
 }
 
 /** The line above the dial: what the slices choose, and how much of the dial is in view. */
@@ -69,10 +70,14 @@ function showCaption(choosing: string): void {
   $("window").innerHTML = `Window: 2<sup>−${Math.round(view.zoom)}</sup> of the dial`;
 }
 
+/** Whether the address holds text the user has typed but not yet tuned to. */
+let editingAddress = false;
+
 /** Show the address on one line, shrinking the font (down to 60%) to fit it. */
 function showAddress(text: string): void {
-  const el = $("address");
-  el.textContent = text;
+  if (editingAddress) return; // don't overwrite what is being typed
+  const el = addressInput;
+  el.value = text;
   el.title = text;
   el.style.fontSize = "";
   const fit = el.clientWidth / el.scrollWidth;
@@ -80,10 +85,11 @@ function showAddress(text: string): void {
 }
 
 function render(): void {
+  if (flight) return renderSweep(); // for example, a resize in the middle of a sweep
   const info = drawDial(dial, radio, station, view);
   showCaption(info.choosing);
   showAddress(groupAddress(station.address));
-  $("bits").textContent = `${station.position.bits}-bit address`;
+  $("bits").textContent = `${station.position.bits} bit address`;
   const song = station.song;
   $("key").textContent = keyName(radio.model, song);
   $("meter").textContent = METERS[song.meter].name;
@@ -169,12 +175,15 @@ let flight = 0; // id of the running sweep, 0 when none
 const easeInOut = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
 
+/** The address to show throughout a sweep, or null to show each station passed. */
+let heldAddress: string | null = null;
+
 /** One frame of a sweep: the dial and the readout only, the card stays dimmed. */
 function renderSweep(): void {
   station = radio.tuneAt(view.pos, fidelity);
   const info = drawDial(dial, radio, station, view);
   showCaption(info.choosing);
-  showAddress(groupAddress(station.address));
+  showAddress(groupAddress(heldAddress ?? station.address));
   $("bits").textContent = "seeking…";
 }
 
@@ -192,9 +201,14 @@ function cancelSweep(): void {
   retune(true);
 }
 
-/** Sweep from the current station to a target: zoom out, travel, zoom back in, settle. */
-function sweepTo(target: Position): void {
+/**
+ * Sweep from the current station to a target: zoom out, travel, zoom back in,
+ * settle. The readout scans through the stations passed, unless given an address to hold.
+ */
+function sweepTo(target: Position, hold: string | null = null): void {
   cancelSweep();
+  heldAddress = hold;
+  addressInput.classList.toggle("held", hold !== null);
   if (reducedMotion.matches) {
     view = { ...view, pos: target };
     staticBurst();
@@ -219,6 +233,7 @@ function sweepTo(target: Position): void {
     playingKey = null;
   }
   setSweeping(true);
+  if (hold !== null) showAddress(groupAddress(hold)); // now, not a frame later
   const start = performance.now();
   const distance = Math.abs(Number((b - a) >> BigInt(S - 24)) / 2 ** 24); // fraction of the dial
   let prevU = 0;
@@ -274,6 +289,91 @@ function sweepTo(target: Position): void {
   };
   requestAnimationFrame(frame);
 }
+
+// ---- Typing an address: Enter tunes to it, Escape or leaving the field puts it back ----
+
+function setAddressError(message: string | null): void {
+  addressInput.setAttribute("aria-invalid", String(message !== null));
+  $("bits").classList.toggle("error", message !== null);
+  $("bits").textContent = message ?? `${station.position.bits} bit address`;
+}
+
+/** Say something beside the address for a moment, where the bit count is. */
+let noticeTimer = 0;
+function addressNotice(message: string): void {
+  setAddressError(null);
+  $("bits").textContent = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => {
+    if ($("bits").textContent === message) setAddressError(null);
+  }, 2000);
+}
+
+/** Whether letters typed after this text could make no difference to the tune. */
+function isAddressComplete(text: string): boolean {
+  try {
+    return radio.isComplete(text, fidelity);
+  } catch {
+    return false; // not an address: Enter says what is wrong with it
+  }
+}
+
+// Refuse letters typed after an address that is already complete. Pasting is
+// let through, and trimmed on Enter.
+let beforeTyping = "";
+addressInput.addEventListener("beforeinput", (e) => {
+  beforeTyping = addressInput.value;
+  if (e.inputType !== "insertText" || !e.data?.replace(/[\s-]/g, "")) return;
+  if (!isAddressComplete(addressInput.value.slice(0, addressInput.selectionStart ?? 0))) return;
+  e.preventDefault();
+  addressNotice("Address complete");
+});
+
+addressInput.addEventListener("input", (e) => {
+  // Phone keyboards compose text, which can't be refused, only taken back out.
+  const caret = addressInput.selectionStart ?? 0;
+  if (
+    (e as InputEvent).inputType === "insertCompositionText" &&
+    addressInput.value.length > beforeTyping.length &&
+    isAddressComplete(addressInput.value.slice(0, caret - 1))
+  ) {
+    addressInput.value = beforeTyping;
+    addressInput.setSelectionRange(caret - 1, caret - 1);
+    addressNotice("Address complete");
+    return;
+  }
+  editingAddress = true;
+  cancelSweep();
+  setAddressError(null);
+});
+
+addressInput.addEventListener("blur", () => {
+  if (!editingAddress) return;
+  editingAddress = false;
+  setAddressError(null);
+  render();
+});
+
+addressInput.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") addressInput.blur();
+  if (e.key !== "Enter") return;
+  let target: Position;
+  try {
+    target = parseAddress(addressInput.value);
+  } catch (err) {
+    setAddressError((err as Error).message);
+    return;
+  }
+  const edited = editingAddress;
+  const changed = formatAddress(target) !== station.address || target.bits !== station.address.length * 5;
+  addressInput.blur();
+  // An emptied field means no change, not the start of the dial (which is 0).
+  if (!edited || target.bits === 0) return;
+  const { address } = radio.tuneAt(target, fidelity);
+  // The address is already known, so it stays put while the needle travels.
+  if (address !== station.address) sweepTo(target, address);
+  else if (changed) addressNotice("Same tune, shortest address");
+});
 
 // Dragging the dial face.
 let dragX: number | null = null;
@@ -453,11 +553,11 @@ $("find").addEventListener("click", () => {
     if (!playing) setPlaying(true);
     const name = found.title ? `“${found.title}”` : "That tune";
     out.textContent =
-      `${name} is at ${groupAddress(found.address)}: a ${found.position.bits}-bit address.` +
+      `${name} is at ${groupAddress(found.address)}: a ${found.position.bits} bit address.` +
       (fidelity > 0 ? ` With the model off (fidelity 0) it would need ${uniform.position.bits} bits.` : "");
   } catch (err) {
     out.classList.add("error");
-    out.textContent = err instanceof AbcError ? `Couldn't read that tune: ${err.message}.` : `Couldn't read that tune.`;
+    out.textContent = err instanceof AbcError ? `Couldn't read that tune: ${err.message}` : `Couldn't read that tune`;
   }
 });
 
