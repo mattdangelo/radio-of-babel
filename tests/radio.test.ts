@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import data from "../src/engine/model.json";
+import { EXAMPLES } from "../src/examples.ts";
 import {
-  BARS, METERS, Radio, eventTicks, formatAddress, parseAddress, shortest,
+  BARS, parseTune, METERS, Radio, eventTicks, formatAddress, parseAddress, shortest,
 } from "../src/engine/index.ts";
 
 const radio = new Radio(data);
@@ -47,6 +48,28 @@ describe("the dial", () => {
     expect(back.song).toEqual(station.song);
     // The model makes a real tune far cheaper to address than a uniform reading does.
     expect(station.bits).toBeLessThan(radio.findAbc(ODE, 0).bits * 0.7);
+  });
+
+  for (const ex of EXAMPLES) {
+    it(`reads the example "${ex.title}" whole and finds it`, () => {
+      // Every written bar survives parsing (no pickup or ending is dropped).
+      const written = ex.abc.split("\n").filter((l) => !/^[A-Z]:/.test(l)).join("").split("|").filter((b) => b.trim() && b.trim() !== "]").length;
+      expect(parseTune(ex.abc).bars).toHaveLength(written);
+      const station = radio.findAbc(ex.abc, 10);
+      expect(radio.tuneAtAddress(station.address, 10).song).toEqual(station.song);
+    });
+  }
+
+  it("uses the first 16 bars of a long tune and ends a short one on its ending", () => {
+    const bars = Array.from({ length: 20 }, (_, i) => "CDEFGABc".slice(i % 4, i % 4 + 1) + "4").join("|");
+    const long = radio.findAbc(`M:4/4\nL:1/4\nK:C\n${bars}|]`, 10).song;
+    const first = radio.findAbc(`M:4/4\nL:1/4\nK:C\n${bars.split("|").slice(0, 16).join("|")}|]`, 10).song;
+    expect(long).toEqual(first);
+    // Happy Birthday is 9 bars: the song still finishes on its last bar.
+    const hb = EXAMPLES.find((e) => e.title === "Happy Birthday")!;
+    const song = radio.findAbc(hb.abc, 10).song;
+    const tune = parseTune(hb.abc);
+    expect(song.bars[BARS - 1]).toEqual(song.bars[tune.bars.length - 1]);
   });
 
   it("round-trips address text", () => {

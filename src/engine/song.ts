@@ -224,7 +224,7 @@ export function songSymbols(model: Model, song: Song): number[] {
 }
 
 /**
- * Turn a parsed tune into a radio song: first 16 bars (looping a shorter
+ * Turn a parsed tune into a radio song: first 16 bars (filling out a shorter
  * tune), pitches folded into range. key is the semitone shift that takes the
  * normalized tune back to the key it was written in.
  */
@@ -237,8 +237,12 @@ export function tuneToSong(model: Model, tune: Tune): Song {
   };
   const toEvents = (bar: Note[]) =>
     bar.map((n) => makeEvent(range, n.pitch === null ? null : fold(n.pitch), (DURATIONS as readonly number[]).indexOf(n.ticks)));
+  // A short tune is repeated whole as often as it fits, then its last bars
+  // fill the rest, so the song always ends on the tune's real ending.
+  const n = tune.bars.length;
+  const whole = n >= BARS ? BARS : Math.floor(BARS / n) * n;
   const bars: number[][] = [];
-  for (let i = 0; i < BARS; i++) bars.push(toEvents(tune.bars[i % tune.bars.length]));
+  for (let i = 0; i < BARS; i++) bars.push(toEvents(tune.bars[i < whole ? i % n : n - (BARS - whole) + (i - whole)]));
   return { meter: tune.meter, key: ((-tune.shift % 12) + 12) % 12, bars };
 }
 
