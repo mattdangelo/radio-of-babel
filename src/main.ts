@@ -49,6 +49,12 @@ function groupAddress(a: string): string {
   return a ? a.match(/.{1,4}/g)!.join(" ") : "0 (the very start of the dial)";
 }
 
+/** The line above the dial: what the slices choose, and how much of the dial is in view. */
+function showCaption(choosing: string): void {
+  $("choosing").textContent = `Slices at this zoom choose: ${choosing}`;
+  $("window").innerHTML = `Window: 2<sup>−${Math.round(view.zoom)}</sup> of the dial`;
+}
+
 /** Show the address on one line, shrinking the font (down to 60%) to fit it. */
 function showAddress(text: string): void {
   const el = $("address");
@@ -61,7 +67,7 @@ function showAddress(text: string): void {
 
 function render(): void {
   const info = drawDial(dial, radio, station, view);
-  $("choosing").textContent = `Slices at this zoom choose: ${info.choosing}`;
+  showCaption(info.choosing);
   showAddress(groupAddress(station.address));
   $("bits").textContent = `${station.position.bits}-bit address`;
   const song = station.song;
@@ -153,7 +159,7 @@ const easeOut = (p: number) => 1 - (1 - p) ** 3;
 function renderSweep(): void {
   station = radio.tuneAt(view.pos, fidelity);
   const info = drawDial(dial, radio, station, view);
-  $("choosing").textContent = `Slices at this zoom choose: ${info.choosing}`;
+  showCaption(info.choosing);
   showAddress(groupAddress(station.address));
   $("bits").textContent = "seeking…";
 }

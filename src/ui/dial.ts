@@ -65,13 +65,6 @@ export function drawDial(canvas: HTMLCanvasElement, radio: Radio, station: Stati
   g.fillStyle = "#efe4cb";
   g.fillRect(0, 0, W, H);
 
-  // Beyond the ends of the dial.
-  const x0 = x(0n, 0);
-  const x1 = x(1n, 0);
-  g.fillStyle = "#2a231d";
-  if (x0 > 0) g.fillRect(0, 0, x0, H);
-  if (x1 < W) g.fillRect(x1, 0, W - x1, H);
-
   // The deepest choice whose slice holds the whole window.
   const steps = station.steps;
   let depth = 0;
@@ -97,17 +90,20 @@ export function drawDial(canvas: HTMLCanvasElement, radio: Radio, station: Stati
     drawChildren(g, radio, step, x, W, bandTop, bandBottom, true);
   }
 
-  // Scale along the bottom: the zoom as a power of two.
-  g.fillStyle = "#6b5a46";
-  g.textAlign = "left";
-  // "window: 2⁻ⁿ of the dial", with the exponent raised and smaller.
-  const mono = "ui-monospace, 'Cascadia Mono', Consolas, monospace";
-  const exp = `−${Math.round(view.zoom)}`;
-  let tx = 8;
-  for (const [text, size, dy] of [["window: 2", 11, 0], [exp, 8, -4], [" of the dial", 11, 0]] as const) {
-    g.font = `${size}px ${mono}`;
-    g.fillText(text, tx, H - 10 + dy);
-    tx += g.measureText(text).width;
+  // The two ends of the dial: a thin stop line, labelled 0 and 1.
+  g.font = "11px ui-monospace, 'Cascadia Mono', Consolas, monospace";
+  g.fillStyle = "#8a765c";
+  g.strokeStyle = "rgba(61, 48, 36, 0.35)";
+  g.lineWidth = 1;
+  for (const [value, label, side] of [[0n, "0", 1], [1n, "1", -1]] as const) {
+    const ex = x(value, 0);
+    if (ex < -1 || ex > W + 1) continue;
+    g.beginPath();
+    g.moveTo(Math.round(ex) + 0.5, 6);
+    g.lineTo(Math.round(ex) + 0.5, H - 6);
+    g.stroke();
+    g.textAlign = side > 0 ? "right" : "left";
+    g.fillText(label, ex - side * 6, 16);
   }
 
   // The needle.
