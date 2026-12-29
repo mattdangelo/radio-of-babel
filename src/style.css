@@ -268,11 +268,6 @@ button.ghost {
   color: #d9cdb3;
 }
 
-/* Long paragraphs keep a readable line length; the short Find a tune text spans the panel. */
-.about p {
-  max-width: 72ch;
-}
-
 .find-row {
   display: flex;
   gap: 10px;
