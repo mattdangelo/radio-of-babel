@@ -563,7 +563,6 @@ $("find").addEventListener("click", () => {
   out.classList.remove("error");
   try {
     const found = radio.findAbc(abc, fidelity);
-    const uniform = radio.findAbc(abc, 0);
     // Already on it (and not mid-sweep): no need to sweep anywhere.
     const alreadyThere = !flight && found.address === station.address;
     if (!alreadyThere) sweepTo(found.position);
@@ -572,9 +571,7 @@ $("find").addEventListener("click", () => {
     // after the sweep, so the old station doesn't play for a moment first.)
     if (!playing) setPlaying(true);
     const name = found.title ? `“${found.title}”` : "That tune";
-    out.textContent =
-      `${name} is at ${groupAddress(found.address)}: a ${found.position.bits} bit address.` +
-      (fidelity > 0 ? ` With the model off (fidelity 0) it would need ${uniform.position.bits} bits.` : "");
+    out.textContent = `${name} is at ${groupAddress(found.address)}.`;
   } catch (err) {
     out.classList.add("error");
     out.textContent = err instanceof AbcError ? `Couldn't read that tune: ${err.message}` : `Couldn't read that tune`;
