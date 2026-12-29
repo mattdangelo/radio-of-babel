@@ -220,12 +220,12 @@ button.ghost {
   padding: 7px 0;
 }
 
-.fidelity input {
+.slider input {
   accent-color: var(--brass);
-  width: 160px;
+  width: 140px;
 }
 
-.fidelity output {
+.slider output {
   font-family: var(--mono);
   width: 2ch;
   text-align: right;

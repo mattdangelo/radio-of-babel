@@ -3,7 +3,7 @@ import { AbcError, Radio, parseAddress, type Position, type Station } from "./en
 import { keyName, stationSound } from "./engine/describe.ts";
 import { METERS } from "./engine/vocab.ts";
 import { playedPitch } from "./engine/song.ts";
-import { Player } from "./audio/synth.ts";
+import { DEFAULT_VOLUME, Player } from "./audio/synth.ts";
 import { drawDial, type DialView } from "./ui/dial.ts";
 import { drawRoll } from "./ui/roll.ts";
 import { EXAMPLES } from "./examples.ts";
@@ -15,6 +15,7 @@ const dial = $<HTMLCanvasElement>("dial");
 const roll = $<HTMLCanvasElement>("roll");
 const playButton = $<HTMLButtonElement>("play");
 const fidelityInput = $<HTMLInputElement>("fidelity");
+const volumeInput = $<HTMLInputElement>("volume");
 
 // Drawn icons rather than text glyphs, which fonts draw at very different sizes.
 const PLAY_LABEL = `<svg class="icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.2 10.8 6 2.5 10.8z"/></svg>Play`;
@@ -372,9 +373,36 @@ fidelityInput.addEventListener("input", () => {
   scheduleFinal();
 });
 
+// ---- Volume: a personal setting, kept in this browser rather than in links ----
+
+const VOLUME_KEY = "radio-of-babel:volume";
+let volume = DEFAULT_VOLUME;
+try {
+  const saved = Number(localStorage.getItem(VOLUME_KEY));
+  if (localStorage.getItem(VOLUME_KEY) !== null && saved >= 0 && saved <= 10) volume = saved;
+} catch {
+  // Storage can be unavailable (private browsing); keep the default.
+}
+volumeInput.value = String(volume);
+$("volume-value").textContent = String(volume);
+
+volumeInput.addEventListener("input", () => {
+  volume = Number(volumeInput.value);
+  $("volume-value").textContent = String(volume);
+  player?.setVolume(volume);
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // Not saved; it still applies now.
+  }
+});
+
 /** Turn the radio on or off. Must run inside a click, which browsers require to start audio. */
 function setPlaying(on: boolean): void {
-  if (!player) player = new Player();
+  if (!player) {
+    player = new Player();
+    player.setVolume(volume);
+  }
   void player.resume();
   playing = on;
   playButton.innerHTML = playing ? STOP_LABEL : PLAY_LABEL;

@@ -9,6 +9,13 @@ import { RadioStatic } from "./static.ts";
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
+export const DEFAULT_VOLUME = 8;
+
+/** Volume 0-10 to gain, on a curve so each step sounds like an even change. 8 is the original level. */
+export function volumeGain(volume: number): number {
+  return 1.25 * (volume / 10) ** 2;
+}
+
 export interface Playing {
   startTime: number;
   secondsPerTick: number;
@@ -28,7 +35,7 @@ export class Player {
   constructor() {
     this.ctx = new AudioContext();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.8;
+    this.master.gain.value = volumeGain(DEFAULT_VOLUME);
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp).connect(this.ctx.destination);
     const reverb = this.ctx.createConvolver();
@@ -47,6 +54,11 @@ export class Player {
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
     }
     return buf;
+  }
+
+  /** Volume from 0 to 10. */
+  setVolume(volume: number): void {
+    this.master.gain.setTargetAtTime(volumeGain(volume), this.ctx.currentTime, 0.03);
   }
 
   async resume(): Promise<void> {
