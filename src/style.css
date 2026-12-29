@@ -266,6 +266,10 @@ button.ghost {
 .find p,
 .about p {
   color: #d9cdb3;
+}
+
+/* Long paragraphs keep a readable line length; the short Find a tune text spans the panel. */
+.about p {
   max-width: 72ch;
 }
 
