@@ -275,6 +275,7 @@ button.ghost {
 }
 
 textarea {
+  display: block;
   width: 100%;
   font: 0.9rem/1.5 var(--mono);
   color: var(--ink);
@@ -383,4 +384,10 @@ select {
 
 .credit a:hover {
   color: var(--brass-2);
+}
+
+/* No reserved space for the result line until there is a result. */
+.find-result:empty {
+  min-height: 0;
+  margin: 0;
 }
