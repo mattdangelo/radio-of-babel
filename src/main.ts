@@ -372,10 +372,11 @@ fidelityInput.addEventListener("input", () => {
   scheduleFinal();
 });
 
-playButton.addEventListener("click", async () => {
+/** Turn the radio on or off. Must run inside a click, which browsers require to start audio. */
+function setPlaying(on: boolean): void {
   if (!player) player = new Player();
-  await player.resume();
-  playing = !playing;
+  void player.resume();
+  playing = on;
   playButton.innerHTML = playing ? STOP_LABEL : PLAY_LABEL;
   if (playing) {
     if (!flight) startPlaying(); // a sweep in progress starts the tune when it lands
@@ -384,7 +385,9 @@ playButton.addEventListener("click", async () => {
     playingKey = null;
     render();
   }
-});
+}
+
+playButton.addEventListener("click", () => setPlaying(!playing));
 
 $("copy").addEventListener("click", async () => {
   const b = $<HTMLButtonElement>("copy");
@@ -414,6 +417,10 @@ $("find").addEventListener("click", () => {
     const found = radio.findAbc(abc, fidelity);
     const uniform = radio.findAbc(abc, 0);
     sweepTo(found.position);
+    // Tuning to a tune means wanting to hear it: switch the radio on, so the
+    // sweep has its static and the tune starts when the needle lands. (Started
+    // after the sweep, so the old station doesn't play for a moment first.)
+    if (!playing) setPlaying(true);
     const name = found.title ? `“${found.title}”` : "That tune";
     out.textContent =
       `${name} is at ${groupAddress(found.address)}: a ${found.position.bits}-bit address.` +
