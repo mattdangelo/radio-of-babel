@@ -67,8 +67,7 @@ function render(): void {
   $("key").textContent = keyName(radio.model, song);
   $("meter").textContent = METERS[song.meter].name;
   $("voice").textContent = stationSound(station.address, song).voice;
-  const tenPower = Math.round(station.bits * Math.LOG10E * Math.LN2);
-  $("share").innerHTML = `1 in 2<sup>${Math.round(station.bits)}</sup> (about 10<sup>${tenPower}</sup>)`;
+  $("share").innerHTML = `1 in 2<sup>${Math.round(station.bits)}</sup>`;
   $("fidelity-value").textContent = String(fidelity);
   if (!playing) drawRoll(roll, radio, station, null);
 }
