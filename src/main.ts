@@ -25,7 +25,16 @@ let view: DialView = { pos: radio.randomPosition(), zoom: 0 };
 let station: Station;
 let player: Player | null = null;
 let playing = false;
-let playingAddress: string | null = null;
+/** The station being played, as stationKey() gives it, or null. */
+let playingKey: string | null = null;
+
+/**
+ * What identifies a tune: its address together with the fidelity. The same
+ * address read at another fidelity is another tune.
+ */
+function stationKey(): string {
+  return `${fidelity}/${station.address}`;
+}
 let frame = 0;
 
 // ---- State from the URL: #edition/address/fidelity ----
@@ -105,12 +114,12 @@ function retune(final: boolean): void {
   render();
   if (!final) return;
   writeHash();
-  if (playing && station.address !== playingAddress) startPlaying();
+  if (playing && stationKey() !== playingKey) startPlaying();
 }
 
 function startPlaying(): void {
   if (!player) return;
-  playingAddress = station.address;
+  playingKey = stationKey();
   player.play(radio.model, station.song, station.address);
   animate();
 }
@@ -145,8 +154,8 @@ function staticBurst(ms = 260): void {
 /** While tuning, each station the needle crosses bleeds through the static for a moment. */
 let lastHeard = "";
 function hearCrossing(): void {
-  if (!playing || !player || station.address === lastHeard) return;
-  lastHeard = station.address;
+  if (!playing || !player || stationKey() === lastHeard) return;
+  lastHeard = stationKey();
   const first = station.song.bars.flat().map((e) => playedPitch(radio.model, station.song, e)).find((p) => p !== null);
   if (first != null) player.blip(first);
 }
@@ -206,7 +215,7 @@ function sweepTo(target: Position): void {
 
   if (playing && player) {
     player.stop();
-    playingAddress = null;
+    playingKey = null;
   }
   setSweeping(true);
   const start = performance.now();
@@ -372,7 +381,7 @@ playButton.addEventListener("click", async () => {
     if (!flight) startPlaying(); // a sweep in progress starts the tune when it lands
   } else {
     player.stop();
-    playingAddress = null;
+    playingKey = null;
     render();
   }
 });
