@@ -48,10 +48,20 @@ function groupAddress(a: string): string {
   return a ? a.match(/.{1,4}/g)!.join(" ") : "0 (the very start of the dial)";
 }
 
+/** Show the address on one line, shrinking the font (down to 60%) to fit it. */
+function showAddress(text: string): void {
+  const el = $("address");
+  el.textContent = text;
+  el.title = text;
+  el.style.fontSize = "";
+  const fit = el.clientWidth / el.scrollWidth;
+  if (fit < 1) el.style.fontSize = `${Math.max(0.6, fit * 0.98) * 1.05}rem`;
+}
+
 function render(): void {
   const info = drawDial(dial, radio, station, view);
   $("choosing").textContent = `Slices at this zoom choose: ${info.choosing}`;
-  $("address").textContent = groupAddress(station.address);
+  showAddress(groupAddress(station.address));
   $("bits").textContent = `${station.position.bits}-bit address`;
   const song = station.song;
   $("key").textContent = keyName(radio.model, song);

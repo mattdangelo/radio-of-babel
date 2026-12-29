@@ -93,8 +93,12 @@ h2 {
   font-size: 1.05rem;
   color: #ffcf73;
   text-shadow: 0 0 12px rgba(255, 190, 80, 0.35);
-  word-break: break-all;
-  min-height: 1.6em;
+  /* Always one line: main.ts shrinks the font to fit, then it is cut with an ellipsis. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 1.7rem;
+  line-height: 1.7rem;
 }
 
 .readout-side {
