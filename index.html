@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radio of Babel</title>
+    <meta name="description" content="A radio dial that tunes across every possible tune." />
+    <meta name="author" content="Matt D'Angelo" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='18' rx='3' fill='%23c9a45c'/><circle cx='11' cy='18' r='5' fill='%232a231d'/><rect x='19' y='14' width='7' height='2' fill='%232a231d'/><rect x='19' y='19' width='7' height='2' fill='%232a231d'/><line x1='9' y1='9' x2='22' y2='3' stroke='%23c9a45c' stroke-width='2'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header class="masthead">
+        <h1>Radio of Babel</h1>
+        <p class="tagline">Every possible tune is somewhere on this dial</p>
+      </header>
+
+      <section class="set" aria-label="Radio">
+        <div class="readout">
+          <div class="readout-main">
+            <span class="label">Station</span>
+            <output id="address" class="address" aria-live="polite"></output>
+          </div>
+          <div class="readout-side">
+            <span id="bits" class="bits"></span>
+            <button id="copy" class="ghost" type="button" title="Copy a link to this station">Copy link</button>
+          </div>
+        </div>
+
+        <div class="dial-wrap">
+          <div class="dial-caption">
+            <span id="choosing"></span>
+            <span id="window"></span>
+          </div>
+          <canvas id="dial" class="dial" tabindex="0" aria-label="Tuning dial: drag to tune, scroll to zoom, arrow keys to nudge"></canvas>
+          <p class="hint">Drag to tune · scroll or use the zoom buttons to fine tune · arrow keys to nudge</p>
+        </div>
+
+        <div class="controls">
+          <div class="group">
+            <button id="play" class="primary" type="button"><svg class="icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.2 10.8 6 2.5 10.8z"/></svg>Play</button>
+            <button id="seek" type="button" title="Jump to a random station">Seek</button>
+          </div>
+          <div class="group">
+            <button id="zoom-out" type="button" title="Zoom out (coarser tuning)">−</button>
+            <span class="label">Zoom</span>
+            <button id="zoom-in" type="button" title="Zoom in (finer tuning)">+</button>
+          </div>
+          <label class="group slider">
+            <span class="label">Fidelity</span>
+            <input id="fidelity" type="range" min="0" max="10" step="1" value="10" />
+            <output id="fidelity-value">10</output>
+          </label>
+          <label class="group slider">
+            <span class="label">Volume</span>
+            <input id="volume" type="range" min="0" max="10" step="1" value="8" />
+            <output id="volume-value">8</output>
+          </label>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Now playing">
+        <div class="facts">
+          <div><span class="label">Key</span><span id="key"></span></div>
+          <div><span class="label">Time</span><span id="meter"></span></div>
+          <div><span class="label">Voice</span><span id="voice"></span></div>
+          <div><span class="label">Share of the dial</span><span id="share"></span></div>
+        </div>
+        <canvas id="roll" class="roll" aria-label="The tune as a piano roll"></canvas>
+      </section>
+
+      <section class="find" aria-labelledby="find-title">
+        <h2 id="find-title">Find a tune</h2>
+        <p>Paste a tune in <a href="https://abcnotation.com/learn" target="_blank" rel="noopener">ABC notation</a> and the radio tunes to it. Its first 16 bars are used, and shorter tunes are repeated to fill them.</p>
+        <div class="find-row">
+          <select id="examples" aria-label="Examples">
+            <option value="">Examples…</option>
+          </select>
+          <button id="find" class="primary" type="button">Tune to it</button>
+        </div>
+        <textarea id="abc" rows="7" spellcheck="false" placeholder="X:1&#10;T:My tune&#10;M:4/4&#10;L:1/4&#10;K:G&#10;GABc|d2 B2|..."></textarea>
+        <p id="find-result" class="find-result" aria-live="polite"></p>
+      </section>
+
+      <section class="about" aria-labelledby="about-title">
+        <h2 id="about-title">How it works</h2>
+        <p>Borges imagined a library holding every possible book. It has since been built for <a href="https://libraryofbabel.info/" target="_blank" rel="noopener">text</a>, <a href="https://www.canvasofbabel.com/" target="_blank" rel="noopener">images</a> and sound, but open it anywhere and you get noise. This radio holds every possible tune too, and almost anywhere you tune in, you hear music.</p>
+        <p>Every point on the dial is a tune, read like a game of twenty questions. Slices of the dial choose the time signature, then the key, then each note. Likely notes get wide slices and unlikely ones get slivers, so a random point usually plays likely notes. Every option keeps at least a sliver, so no tune is missing.</p>
+        <p>How likely each note is was learned from about a thousand tunes in the <a href="https://github.com/jukedeck/nottingham-dataset" target="_blank" rel="noopener">Nottingham folk music database</a>, though none of them is stored or played. Turn <em>fidelity</em> down to 0 and every slice is the same width, which gives you the original Library of Babel.</p>
+        <p>A station's address is the shortest number inside its slice, so predictable tunes get short addresses.</p>
+      </section>
+
+      <footer class="credit">Made by Matt D'Angelo · <a href="https://mattdangelo.co" target="_blank" rel="noopener">mattdangelo.co</a></footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
