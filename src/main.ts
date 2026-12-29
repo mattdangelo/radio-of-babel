@@ -290,7 +290,23 @@ function sweepTo(target: Position, hold: string | null = null): void {
   requestAnimationFrame(frame);
 }
 
+const ERROR_GLOW = { edge: "#ff9a85", halo: "rgba(255, 90, 65, 0.6)" };
+/** The brass of the buttons and links (--brass-2), for things that are worth noticing but not wrong. */
+const NOTICE_GLOW = { edge: "#e0b464", halo: "rgba(224, 180, 100, 0.6)" };
+
+/** Draw attention to a box: a glow that fades, and a shake along with its message. */
+function flag(box: HTMLElement, { edge, halo }: typeof ERROR_GLOW, message?: HTMLElement): void {
+  const glow = { borderColor: edge, boxShadow: `0 0 0 1px ${edge}, 0 0 18px 2px ${halo}` };
+  box.animate([glow, { ...glow, offset: 0.35 }, {}], { duration: 1200, easing: "ease-out" });
+  if (reducedMotion.matches) return;
+  const shake = [0, -7, 6, -5, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+  for (const el of message ? [box, message] : [box]) el.animate(shake, { duration: 400, easing: "ease-in-out" });
+}
+
 // ---- Typing an address: Enter tunes to it, Escape or leaving the field puts it back ----
+
+/** The box around the address, which also holds its messages. */
+const readout = addressInput.closest<HTMLElement>(".readout")!;
 
 function setAddressError(message: string | null): void {
   addressInput.setAttribute("aria-invalid", String(message !== null));
@@ -362,6 +378,7 @@ addressInput.addEventListener("keydown", (e) => {
     target = parseAddress(addressInput.value);
   } catch (err) {
     setAddressError((err as Error).message);
+    flag(readout, ERROR_GLOW);
     return;
   }
   const edited = editingAddress;
@@ -372,7 +389,10 @@ addressInput.addEventListener("keydown", (e) => {
   const { address } = radio.tuneAt(target, fidelity);
   // The address is already known, so it stays put while the needle travels.
   if (address !== station.address) sweepTo(target, address);
-  else if (changed) addressNotice("Same tune, shortest address");
+  else if (changed) {
+    addressNotice("Same tune, shortest address");
+    flag(readout, NOTICE_GLOW);
+  }
 });
 
 // Dragging the dial face.
@@ -558,6 +578,7 @@ $("find").addEventListener("click", () => {
   } catch (err) {
     out.classList.add("error");
     out.textContent = err instanceof AbcError ? `Couldn't read that tune: ${err.message}` : `Couldn't read that tune`;
+    flag($("abc"), ERROR_GLOW, out);
   }
 });
 
