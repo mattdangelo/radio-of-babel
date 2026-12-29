@@ -55,7 +55,7 @@ function groupAddress(a: string): string {
 
 /** The line above the dial: what the slices choose, and how much of the dial is in view. */
 function showCaption(choosing: string): void {
-  $("choosing").textContent = `Slices at this zoom choose: ${choosing}`;
+  $("choosing").textContent = `Slices at this zoom choose ${choosing}`;
   $("window").innerHTML = `Window: 2<sup>−${Math.round(view.zoom)}</sup> of the dial`;
 }
 

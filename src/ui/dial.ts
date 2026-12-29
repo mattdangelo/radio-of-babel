@@ -83,7 +83,7 @@ export function drawDial(canvas: HTMLCanvasElement, radio: Radio, station: Stati
     g.fillRect(Math.max(0, x(station.slice.low, station.slice.scale)), bandTop, W, bandBottom - bandTop);
     g.fillStyle = "#4a3b2c";
     g.fillText("inside a single station — every point here plays this tune", W / 2, (bandTop + bandBottom) / 2 - 22);
-    info.choosing = "nothing: zoomed inside one tune";
+    info.choosing = "nothing, the window is inside one tune";
   } else {
     const step = steps[depth];
     info.choosing = choiceLabel(step.walker, step.choice);

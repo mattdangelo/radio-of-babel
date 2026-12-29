@@ -155,10 +155,10 @@ export function symbolLabel(model: Model, walker: Walker, choice: Choice, symbol
   return `${p === null ? "rest" : pitchName(p, walker.key)} ${d}`;
 }
 
-/** What a choice is deciding, for example "bar 3, note 2". */
+/** What a choice is deciding, for example "note 2 of bar 3". */
 export function choiceLabel(walker: Walker, choice: Choice): string {
-  if (choice.kind === "meter") return "time signature";
-  if (choice.kind === "key") return "key";
-  if (choice.kind === "copy") return `bar ${walker.bars.length + 1}: new or repeat`;
-  return `bar ${walker.bars.length + 1}, note ${(walker.current?.length ?? 0) + 1}`;
+  if (choice.kind === "meter") return "the time signature";
+  if (choice.kind === "key") return "the key";
+  if (choice.kind === "copy") return `whether bar ${walker.bars.length + 1} is new or a repeat`;
+  return `note ${(walker.current?.length ?? 0) + 1} of bar ${walker.bars.length + 1}`;
 }
