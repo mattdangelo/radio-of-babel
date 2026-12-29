@@ -16,6 +16,10 @@ const roll = $<HTMLCanvasElement>("roll");
 const playButton = $<HTMLButtonElement>("play");
 const fidelityInput = $<HTMLInputElement>("fidelity");
 
+// Drawn icons rather than text glyphs, which fonts draw at very different sizes.
+const PLAY_LABEL = `<svg class="icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.2 10.8 6 2.5 10.8z"/></svg>Play`;
+const STOP_LABEL = `<svg class="icon" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.1" y="2.1" width="7.8" height="7.8" rx="0.8"/></svg>Stop`;
+
 let fidelity = 10;
 let view: DialView = { pos: radio.randomPosition(), zoom: 0 };
 let station: Station;
@@ -363,7 +367,7 @@ playButton.addEventListener("click", async () => {
   if (!player) player = new Player();
   await player.resume();
   playing = !playing;
-  playButton.textContent = playing ? "■ Stop" : "▶ Play";
+  playButton.innerHTML = playing ? STOP_LABEL : PLAY_LABEL;
   if (playing) {
     if (!flight) startPlaying(); // a sweep in progress starts the tune when it lands
   } else {

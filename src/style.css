@@ -356,3 +356,11 @@ sup {
   line-height: 0;
   vertical-align: 0.55em;
 }
+
+button .icon {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.45em;
+  vertical-align: -0.06em;
+  fill: currentColor;
+}
