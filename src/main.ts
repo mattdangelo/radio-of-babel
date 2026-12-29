@@ -416,7 +416,9 @@ $("find").addEventListener("click", () => {
   try {
     const found = radio.findAbc(abc, fidelity);
     const uniform = radio.findAbc(abc, 0);
-    sweepTo(found.position);
+    // Already on it (and not mid-sweep): no need to sweep anywhere.
+    const alreadyThere = !flight && found.address === station.address;
+    if (!alreadyThere) sweepTo(found.position);
     // Tuning to a tune means wanting to hear it: switch the radio on, so the
     // sweep has its static and the tune starts when the needle lands. (Started
     // after the sweep, so the old station doesn't play for a moment first.)
