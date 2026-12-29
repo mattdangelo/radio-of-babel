@@ -242,6 +242,10 @@ button.ghost {
   padding: 7px 0;
 }
 
+.slider[title] .label {
+  cursor: help;
+}
+
 .slider input {
   accent-color: var(--brass);
   width: 140px;
