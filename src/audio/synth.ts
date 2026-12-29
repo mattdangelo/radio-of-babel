@@ -5,6 +5,7 @@ import type { Model } from "../engine/model.ts";
 import { harmonize, stationSound, type Voice } from "../engine/describe.ts";
 import { playedPitch, type Song } from "../engine/song.ts";
 import { METERS, eventTicks } from "../engine/vocab.ts";
+import { RadioStatic } from "./static.ts";
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -21,8 +22,7 @@ export class Player {
   private wet: GainNode;
   private song: GainNode | null = null;
   private loopTimer: number | null = null;
-  private staticNode: { src: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
-  private noise: AudioBuffer;
+  private radioStatic: RadioStatic;
   current: Playing | null = null;
 
   constructor() {
@@ -36,9 +36,7 @@ export class Player {
     this.wet = this.ctx.createGain();
     this.wet.gain.value = 0.22;
     this.wet.connect(reverb).connect(this.master);
-    this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
-    const d = this.noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.radioStatic = new RadioStatic(this.ctx, this.master);
   }
 
   private impulse(seconds: number): AudioBuffer {
@@ -91,34 +89,14 @@ export class Player {
     }
   }
 
-  /** Static while tuning; level 0 to 1. */
-  setStatic(level: number): void {
-    const t = this.ctx.currentTime;
-    if (level <= 0) {
-      if (this.staticNode) {
-        const s = this.staticNode;
-        s.gain.gain.setTargetAtTime(0, t, 0.05);
-        setTimeout(() => s.src.stop(), 400);
-        this.staticNode = null;
-      }
-      return;
-    }
-    if (!this.staticNode) {
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noise;
-      src.loop = true;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.Q.value = 0.7;
-      const gain = this.ctx.createGain();
-      gain.gain.value = 0;
-      src.connect(filter).connect(gain).connect(this.master);
-      src.start();
-      this.staticNode = { src, gain, filter };
-    }
-    const s = this.staticNode;
-    s.gain.gain.setTargetAtTime(0.05 + 0.12 * level, t, 0.03);
-    s.filter.frequency.setTargetAtTime(600 + Math.random() * 2400, t, 0.05);
+  /** Static while tuning: level 0 to 1, motion in dial pixels since the last call. */
+  setStatic(level: number, motion = 0): void {
+    this.radioStatic.set(level, motion);
+  }
+
+  /** A moment of a station the needle crosses, heard through the static. */
+  blip(midi: number): void {
+    this.radioStatic.blip(hz(midi));
   }
 
   private schedule(model: Model, song: Song, voice: Voice, spt: number, t0: number, out: AudioNode): void {

@@ -2,6 +2,7 @@ import data from "./engine/model.json";
 import { AbcError, Radio, parseAddress, type Position, type Station } from "./engine/index.ts";
 import { keyName, stationSound } from "./engine/describe.ts";
 import { METERS } from "./engine/vocab.ts";
+import { playedPitch } from "./engine/song.ts";
 import { Player } from "./audio/synth.ts";
 import { drawDial, type DialView } from "./ui/dial.ts";
 import { drawRoll } from "./ui/roll.ts";
@@ -127,8 +128,17 @@ function zoomBy(dz: number): void {
 
 function staticBurst(ms = 260): void {
   if (!player || !playing) return;
-  player.setStatic(0.8);
+  player.setStatic(0.8, 30);
   setTimeout(() => player?.setStatic(0), ms);
+}
+
+/** While tuning, each station the needle crosses bleeds through the static for a moment. */
+let lastHeard = "";
+function hearCrossing(): void {
+  if (!playing || !player || station.address === lastHeard) return;
+  lastHeard = station.address;
+  const first = station.song.bars.flat().map((e) => playedPitch(radio.model, station.song, e)).find((p) => p !== null);
+  if (first != null) player.blip(first);
 }
 
 // ---- Seeking: sweep the needle across the band like an old tuner ----
@@ -190,19 +200,23 @@ function sweepTo(target: Position): void {
   }
   setSweeping(true);
   const start = performance.now();
+  const distance = Math.abs(Number((b - a) >> BigInt(S - 24)) / 2 ** 24); // fraction of the dial
+  let prevU = 0;
+  let prevZ = zoom;
   const frame = (now: number) => {
     if (flight !== id) return;
-    const t = now - start;
+    // rAF timestamps can be a little earlier than the start time.
+    const t = Math.max(0, now - start);
     let u: number;
     let z: number;
     let wobble = 0;
-    if (t < outMs) {
+    if (outMs > 0 && t < outMs) {
       u = 0;
       z = zoom * (1 - easeOut(t / outMs));
     } else if (t < outMs + panMs) {
       u = easeInOut((t - outMs) / panMs);
       z = 0;
-    } else if (t < 2 * outMs + panMs) {
+    } else if (outMs > 0 && t < 2 * outMs + panMs) {
       u = 1;
       z = zoom * easeOut((t - outMs - panMs) / outMs);
     } else {
@@ -218,8 +232,15 @@ function sweepTo(target: Position): void {
     value = value < 0n ? 0n : value > max ? max : value;
     view = { pos: { value, bits: S }, zoom: z };
     renderSweep();
-    // Static swells in the middle of the sweep and dies away as it locks on.
-    if (playing) player?.setStatic(t < total - settleMs ? 0.35 + 0.65 * Math.sin((Math.PI * t) / (total - settleMs)) : 0);
+    // Static swells in the middle of the sweep and dies away as it locks on;
+    // how fast the dial face moves drives the whistles.
+    const motion = Math.abs(u - prevU) * distance * dial.clientWidth + Math.abs(z - prevZ) * 25 + Math.abs(wobble) * 400;
+    prevU = u;
+    prevZ = z;
+    if (playing) {
+      player?.setStatic(t < total - settleMs ? 0.35 + 0.65 * Math.sin((Math.PI * t) / (total - settleMs)) : 0, motion);
+      hearCrossing();
+    }
 
     if (t < total) {
       requestAnimationFrame(frame);
@@ -248,12 +269,13 @@ dial.addEventListener("pointermove", (e) => {
   dragX = e.clientX;
   if (dx === 0) return;
   nudge(dx);
-  if (playing) player?.setStatic(Math.min(1, Math.abs(dx) / 25));
+  if (playing) player?.setStatic(Math.min(1, 0.3 + Math.abs(dx) / 25), dx);
   if (!pending) {
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
       retune(false);
+      hearCrossing();
     });
   }
 });
