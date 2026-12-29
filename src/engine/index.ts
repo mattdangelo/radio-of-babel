@@ -51,6 +51,18 @@ export class Radio {
     return this.tuneAt(parseAddress(address), fidelity);
   }
 
+  /**
+   * Whether an address already pins down one tune, so that no letters added to
+   * its end could change it: everything starting with it is inside one slice.
+   */
+  isComplete(address: string, fidelity: number): boolean {
+    const x = parseAddress(address);
+    const { low, width, scale } = this.tuneAt(x, fidelity).slice;
+    const S = BigInt(Math.max(scale, x.bits));
+    const end = (x.value + 1n) << (S - BigInt(x.bits));
+    return end <= (low + width) << (S - BigInt(scale));
+  }
+
   /** Where a song sits on the dial. */
   find(song: Song, fidelity: number): Station {
     const slice = sliceOf(this.walker(fidelity), songSymbols(this.model, song));
