@@ -312,3 +312,34 @@ textarea {
     height: 180px;
   }
 }
+
+/* Seeking: the card dims, the readout flickers like a scanning tuner, the dial blurs slightly. */
+.card,
+.address,
+.dial {
+  transition: opacity 0.25s ease, filter 0.25s ease;
+}
+
+body.sweeping .card {
+  opacity: 0.4;
+}
+
+body.sweeping .address {
+  animation: scan 0.18s steps(2) infinite;
+}
+
+body.sweeping .dial {
+  filter: blur(0.6px) saturate(0.85);
+}
+
+@keyframes scan {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.sweeping .address {
+    animation: none;
+  }
+}

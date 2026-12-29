@@ -12,22 +12,26 @@ const FRAC_BITS = 30;
 
 export interface DialView {
   pos: Position;
-  /** The window is 2^-zoom of the dial wide. */
+  /** The window is 2^-zoom of the dial wide. Fractional while animating. */
   zoom: number;
 }
 
 /** Where a boundary at value/2^scale falls in the window: 0 = left edge, 1 = right edge. */
 function makeFrac(view: DialView) {
-  const S = Math.max(view.pos.bits, view.zoom + 2);
-  const left = (view.pos.value << BigInt(S - view.pos.bits)) - (1n << BigInt(S - view.zoom - 1));
+  const zi = Math.floor(view.zoom);
+  const stretch = 2 ** (view.zoom - zi); // 1 to 2: the fractional part of the zoom
+  const S = Math.max(view.pos.bits, zi + 24);
+  // Half the window width, 2^-(zoom+1), at scale S.
+  const half = BigInt(Math.round(2 ** 20 / stretch)) << BigInt(S - zi - 21);
+  const left = (view.pos.value << BigInt(S - view.pos.bits)) - half;
   return (value: bigint, scale: number): number => {
     const num = (value << BigInt(S)) - (left << BigInt(scale));
-    const shift = scale + S - view.zoom - FRAC_BITS;
+    const shift = scale + S - zi - FRAC_BITS;
     const scaled = shift >= 0 ? num >> BigInt(shift) : num << BigInt(-shift);
     // Clamp before converting so far-away boundaries stay finite.
     const lim = 1n << BigInt(FRAC_BITS + 8);
     const c = scaled > lim ? lim : scaled < -lim ? -lim : scaled;
-    return Number(c) / 2 ** FRAC_BITS;
+    return (Number(c) / 2 ** FRAC_BITS) * stretch;
   };
 }
 
@@ -97,7 +101,7 @@ export function drawDial(canvas: HTMLCanvasElement, radio: Radio, station: Stati
   g.fillStyle = "#6b5a46";
   g.textAlign = "left";
   g.font = "11px ui-monospace, 'Cascadia Mono', Consolas, monospace";
-  g.fillText(`window: 2^-${view.zoom} of the dial`, 8, H - 10);
+  g.fillText(`window: 2^-${Math.round(view.zoom)} of the dial`, 8, H - 10);
 
   // The needle.
   g.strokeStyle = "rgba(196, 40, 24, 0.25)";

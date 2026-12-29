@@ -1,5 +1,5 @@
 import data from "./engine/model.json";
-import { AbcError, Radio, parseAddress, type Station } from "./engine/index.ts";
+import { AbcError, Radio, parseAddress, type Position, type Station } from "./engine/index.ts";
 import { keyName, stationSound } from "./engine/describe.ts";
 import { METERS } from "./engine/vocab.ts";
 import { Player } from "./audio/synth.ts";
@@ -132,10 +132,114 @@ function staticBurst(ms = 260): void {
   setTimeout(() => player?.setStatic(0), ms);
 }
 
+// ---- Seeking: sweep the needle across the band like an old tuner ----
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let flight = 0; // id of the running sweep, 0 when none
+
+const easeInOut = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+const easeOut = (p: number) => 1 - (1 - p) ** 3;
+
+/** One frame of a sweep: the dial and the readout only, the card stays dimmed. */
+function renderSweep(): void {
+  station = radio.tuneAt(view.pos, fidelity);
+  const info = drawDial(dial, radio, station, view);
+  $("choosing").textContent = `Slices at this zoom choose: ${info.choosing}`;
+  showAddress(groupAddress(station.address));
+  $("bits").textContent = "seeking…";
+}
+
+function setSweeping(on: boolean): void {
+  document.body.classList.toggle("sweeping", on);
+}
+
+/** Stop a sweep where it is, for example when the user grabs the dial. */
+function cancelSweep(): void {
+  if (!flight) return;
+  flight = 0;
+  setSweeping(false);
+  view = { ...view, zoom: Math.round(view.zoom) };
+  player?.setStatic(0);
+  retune(true);
+}
+
+/** Sweep from the current station to a target: zoom out, travel, zoom back in, settle. */
+function sweepTo(target: Position): void {
+  cancelSweep();
+  if (reducedMotion.matches) {
+    view = { ...view, pos: target };
+    staticBurst();
+    retune(true);
+    return;
+  }
+  const id = ++flight;
+  const from = view.pos;
+  const zoom = view.zoom;
+  const S = Math.max(from.bits, target.bits, zoom + 40);
+  const a = from.value << BigInt(S - from.bits);
+  const b = target.value << BigInt(S - target.bits);
+  const at = (u: number) => a + ((b - a) * BigInt(Math.round(u * 2 ** 30))) / (1n << 30n);
+
+  const outMs = zoom > 0 ? 250 + Math.min(350, zoom * 4) : 0;
+  const panMs = 750;
+  const settleMs = 360;
+  const total = 2 * outMs + panMs + settleMs;
+
+  if (playing && player) {
+    player.stop();
+    playingAddress = null;
+  }
+  setSweeping(true);
+  const start = performance.now();
+  const frame = (now: number) => {
+    if (flight !== id) return;
+    const t = now - start;
+    let u: number;
+    let z: number;
+    let wobble = 0;
+    if (t < outMs) {
+      u = 0;
+      z = zoom * (1 - easeOut(t / outMs));
+    } else if (t < outMs + panMs) {
+      u = easeInOut((t - outMs) / panMs);
+      z = 0;
+    } else if (t < 2 * outMs + panMs) {
+      u = 1;
+      z = zoom * easeOut((t - outMs - panMs) / outMs);
+    } else {
+      // The needle overshoots a little and settles, in fractions of the window.
+      const p = Math.min(1, (t - 2 * outMs - panMs) / settleMs);
+      u = 1;
+      z = zoom;
+      wobble = 0.035 * Math.exp(-5 * p) * Math.sin(Math.PI * 2.5 * p) * (1 - p);
+    }
+    let value = at(u);
+    if (wobble) value += BigInt(Math.round(wobble * 2 ** 30)) << BigInt(S - zoom - 30);
+    const max = (1n << BigInt(S)) - 1n;
+    value = value < 0n ? 0n : value > max ? max : value;
+    view = { pos: { value, bits: S }, zoom: z };
+    renderSweep();
+    // Static swells in the middle of the sweep and dies away as it locks on.
+    if (playing) player?.setStatic(t < total - settleMs ? 0.35 + 0.65 * Math.sin((Math.PI * t) / (total - settleMs)) : 0);
+
+    if (t < total) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    flight = 0;
+    setSweeping(false);
+    player?.setStatic(0);
+    view = { pos: target, zoom };
+    retune(true);
+  };
+  requestAnimationFrame(frame);
+}
+
 // Dragging the dial face.
 let dragX: number | null = null;
 let pending = false;
 dial.addEventListener("pointerdown", (e) => {
+  cancelSweep();
   dial.setPointerCapture(e.pointerId);
   dragX = e.clientX;
 });
@@ -168,6 +272,7 @@ dial.addEventListener(
   "wheel",
   (e) => {
     e.preventDefault();
+    cancelSweep();
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       nudge(-e.deltaX);
       retune(false);
@@ -190,6 +295,7 @@ function scheduleFinal(): void {
 }
 
 dial.addEventListener("keydown", (e) => {
+  cancelSweep();
   const W = dial.clientWidth;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
     e.preventDefault();
@@ -205,16 +311,21 @@ dial.addEventListener("keydown", (e) => {
   }
 });
 
-$("zoom-in").addEventListener("click", () => zoomBy(2));
-$("zoom-out").addEventListener("click", () => zoomBy(-2));
+$("zoom-in").addEventListener("click", () => {
+  cancelSweep();
+  zoomBy(2);
+});
+$("zoom-out").addEventListener("click", () => {
+  cancelSweep();
+  zoomBy(-2);
+});
 
 $("seek").addEventListener("click", () => {
-  view = { ...view, pos: radio.randomPosition() };
-  staticBurst();
-  retune(true);
+  sweepTo(radio.randomPosition());
 });
 
 fidelityInput.addEventListener("input", () => {
+  cancelSweep();
   fidelity = Number(fidelityInput.value);
   staticBurst(180);
   retune(false);
@@ -226,8 +337,9 @@ playButton.addEventListener("click", async () => {
   await player.resume();
   playing = !playing;
   playButton.textContent = playing ? "■ Stop" : "▶ Play";
-  if (playing) startPlaying();
-  else {
+  if (playing) {
+    if (!flight) startPlaying(); // a sweep in progress starts the tune when it lands
+  } else {
     player.stop();
     playingAddress = null;
     render();
@@ -261,9 +373,7 @@ $("find").addEventListener("click", () => {
   try {
     const found = radio.findAbc(abc, fidelity);
     const uniform = radio.findAbc(abc, 0);
-    view = { ...view, pos: found.position };
-    staticBurst();
-    retune(true);
+    sweepTo(found.position);
     const name = found.title ? `“${found.title}”` : "That tune";
     out.textContent =
       `${name} is at ${groupAddress(found.address)}: a ${found.position.bits}-bit address.` +
